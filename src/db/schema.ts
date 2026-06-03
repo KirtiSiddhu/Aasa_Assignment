@@ -1,7 +1,7 @@
 import { pgTable, text, timestamp, decimal, pgEnum } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
-export const roleEnum = pgEnum('role', ['ADMIN', 'USER']);
+export const roleEnum = pgEnum('role', ['ADMIN', 'SELLER', 'BUYER']);
 export const dimensionEnum = pgEnum('dimension', ['WEIGHT', 'VOLUME', 'COUNT']);
 export const orderStatusEnum = pgEnum('order_status', ['QUOTATION', 'CONFIRMED', 'FULFILLED', 'CANCELLED']);
 
@@ -10,11 +10,12 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
   password: text('password').notNull(),
-  role: roleEnum('role').default('USER').notNull(),
+  role: roleEnum('role').default('BUYER').notNull(),
 });
 
 export const products = pgTable('products', {
   id: text('id').primaryKey(),
+  sellerId: text('seller_id').notNull().references(() => users.id),
   name: text('name').notNull(),
   description: text('description'),
   sku: text('sku').unique(),
