@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, decimal, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, decimal, pgEnum, boolean } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 export const roleEnum = pgEnum('role', ['ADMIN', 'SELLER', 'BUYER']);
@@ -45,8 +45,18 @@ export const orderItems = pgTable('order_items', {
   totalPrice: decimal('total_price', { precision: 15, scale: 4 }).notNull(),
 });
 
+export const notifications = pgTable('notifications', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id),
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  isRead: boolean('is_read').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   orders: many(orders),
+  notifications: many(notifications),
 }));
 
 export const productsRelations = relations(products, ({ many }) => ({
@@ -69,5 +79,12 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   product: one(products, {
     fields: [orderItems.productId],
     references: [products.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
   }),
 }));

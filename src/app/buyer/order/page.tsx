@@ -3,7 +3,8 @@ import { products, users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import BuyerOrderForm from './BuyerOrderForm';
 
-export default async function BuyerOrderPage({ searchParams }: { searchParams: { productId?: string } }) {
+export default async function BuyerOrderPage({ searchParams }: { searchParams: Promise<{ productId?: string }> }) {
+  const resolvedParams = await searchParams;
   const allProducts = await db
     .select({ product: products, seller: users })
     .from(products)
@@ -16,7 +17,7 @@ export default async function BuyerOrderPage({ searchParams }: { searchParams: {
         <h1 className="text-2xl font-extrabold text-slate-900">Place Quotation</h1>
         <p className="text-slate-500 mt-1">Select a product, choose your unit, and get an instant price.</p>
       </div>
-      <BuyerOrderForm products={allProducts.map(r => r.product)} preselectedId={searchParams.productId} />
+      <BuyerOrderForm products={allProducts.map(r => r.product)} preselectedId={resolvedParams.productId} />
     </div>
   );
 }

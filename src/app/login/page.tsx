@@ -3,6 +3,7 @@
 import { signIn } from 'next-auth/react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { PackageSearch, Loader2, ArrowRight, ShieldCheck, Store, ShoppingBag } from 'lucide-react';
 
 const TEST_ACCOUNTS = [
@@ -137,6 +138,10 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
+
+          <p className="text-center text-sm text-slate-500 mt-6 lg:mt-8">
+            Don't have an account? <Link href="/register" className="text-indigo-400 font-semibold hover:text-indigo-300">Register here</Link>
+          </p>
         </div>
       </div>
     </div>

@@ -1,91 +1,155 @@
 import { db } from '@/db';
-import { orders, orderItems, products, users } from '@/db/schema';
-import { eq, desc } from 'drizzle-orm';
-import { PackageOpen, Clock, CheckCircle2, XCircle, CheckCheck } from 'lucide-react';
+import { orders, products, users, orderItems } from '@/db/schema';
+import { eq, desc, ilike, or, and } from 'drizzle-orm';
+import { PackageOpen, Search } from 'lucide-react';
+import OrderStatusButtons from './OrderStatusButtons';
+import Link from 'next/link';
 
-export default async function AdminOrdersPage() {
-  const rows = await db
-    .select({ order: orders, buyer: users, item: orderItems, product: products })
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string; status?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const querySearch = resolvedParams.search || '';
+  const queryStatus = resolvedParams.status || '';
+
+  let conditions = [];
+  
+  if (querySearch) {
+    conditions.push(
+      or(
+        ilike(users.name, `%${querySearch}%`),
+        ilike(products.name, `%${querySearch}%`),
+        ilike(orders.id, `%${querySearch}%`)
+      )
+    );
+  }
+
+  if (queryStatus) {
+    conditions.push(eq(orders.status, queryStatus as any));
+  }
+
+  const allOrders = await db
+    .select({ order: orders, product: products, buyer: users, item: orderItems })
     .from(orders)
-    .innerJoin(users, eq(orders.userId, users.id))
     .innerJoin(orderItems, eq(orders.id, orderItems.orderId))
     .innerJoin(products, eq(orderItems.productId, products.id))
+    .innerJoin(users, eq(orders.userId, users.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(orders.createdAt));
 
-  const grouped: Record<string, any> = {};
-  for (const row of rows) {
-    if (!grouped[row.order.id]) {
-      grouped[row.order.id] = { order: row.order, buyer: row.buyer, items: [] };
-    }
-    grouped[row.order.id].items.push({ item: row.item, product: row.product });
-  }
-  const orderList = Object.values(grouped);
-
-  const statusStyle: Record<string, string> = {
-    QUOTATION: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    CONFIRMED: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    FULFILLED: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    CANCELLED: 'bg-red-500/10 text-red-400 border-red-500/20',
+  const formatStatus = (s: string) => {
+    if (s === 'QUOTATION') return { label: 'Pending (Quotation)', color: 'bg-amber-500/20 text-amber-400 border-amber-500/30' };
+    if (s === 'CONFIRMED') return { label: 'Approved', color: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' };
+    if (s === 'FULFILLED') return { label: 'Completed', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
+    return { label: 'Rejected', color: 'bg-red-500/20 text-red-400 border-red-500/30' };
   };
 
-  const baseUnit = (d: string) => d === 'WEIGHT' ? 'g' : d === 'VOLUME' ? 'mL' : 'units';
+  const getBaseUnit = (dim: string) => dim === 'WEIGHT' ? 'g' : dim === 'VOLUME' ? 'mL' : 'units';
+  const getRequestedUnitLabel = (dim: string, factor: number) => {
+    if (dim === 'WEIGHT') return factor === 1000 ? 'kg' : factor === 1000000 ? 'tonnes' : 'g';
+    if (dim === 'VOLUME') return factor === 1000 ? 'L' : 'mL';
+    return 'units';
+  };
 
   return (
     <div className="max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">All Orders & Quotations</h1>
-        <p className="text-slate-400 mt-1">Complete order history across all buyers.</p>
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Quotations & Orders</h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-1">Review quotations, process approvals, and track completions.</p>
       </div>
 
-      {orderList.length === 0 ? (
-        <div className="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-16 text-center">
-          <PackageOpen className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-          <p className="text-slate-400">No orders placed yet.</p>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {orderList.map(({ order, buyer, items }) => (
-            <div key={order.id} className="bg-slate-800/60 border border-slate-700/50 rounded-2xl overflow-hidden">
-              <div className="p-5 bg-slate-900/40 border-b border-slate-700/50 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="font-mono text-xs text-slate-500">#{order.id.slice(0, 8).toUpperCase()}</span>
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${statusStyle[order.status]}`}>{order.status}</span>
-                  </div>
-                  <p className="text-white font-semibold">Buyer: {buyer.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{buyer.email} · {new Date(order.createdAt).toLocaleString('en-IN')}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-slate-500 mb-1">Total</p>
-                  <p className="text-2xl font-bold text-white">₹{Number(order.totalPrice).toFixed(2)}</p>
-                </div>
-              </div>
-              <div className="p-5 space-y-3">
-                {items.map((i: any) => (
-                  <div key={i.item.id} className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-900/30 border border-slate-700/30">
-                    <div>
-                      <p className="font-semibold text-white">{i.product.name}</p>
-                      <div className="flex items-center gap-3 mt-2">
-                        <span className="px-3 py-1 rounded-lg bg-slate-700 text-slate-200 text-sm font-medium">
-                          {Number(i.item.orderedQuantity)} {i.item.orderedUnit} ordered
-                        </span>
-                        <span className="text-slate-500">→</span>
-                        <span className="px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 text-sm font-medium border border-indigo-500/20">
-                          {Number(i.item.baseQuantity)} {baseUnit(i.product.dimension)} (base)
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-slate-500">@ ₹{Number(i.item.unitPriceAtTime).toFixed(4)}/base unit</p>
-                      <p className="text-lg font-bold text-white mt-1">₹{Number(i.item.totalPrice).toFixed(2)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+      <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        <form className="flex-1 flex items-center bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 shadow-sm dark:shadow-none rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 transition-all">
+          <div className="pl-4 pr-2 text-slate-400 dark:text-slate-500"><Search className="w-5 h-5" /></div>
+          <input 
+            type="text" 
+            name="search" 
+            defaultValue={querySearch}
+            placeholder="Search by Customer, Product, or Order ID..." 
+            className="w-full py-3 bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none"
+          />
+          {queryStatus && <input type="hidden" name="status" value={queryStatus} />}
+          <button type="submit" className="hidden">Search</button>
+        </form>
+
+        <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
+          {['', 'QUOTATION', 'CONFIRMED', 'FULFILLED', 'CANCELLED'].map(s => (
+            <Link 
+              key={s} 
+              href={`/admin/orders?search=${querySearch}&status=${s}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all border shadow-sm dark:shadow-none ${queryStatus === s ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+            >
+              {s === '' ? 'All' : s === 'QUOTATION' ? 'Pending' : s === 'CONFIRMED' ? 'Approved' : s === 'FULFILLED' ? 'Completed' : 'Rejected'}
+            </Link>
           ))}
         </div>
-      )}
+      </div>
+
+      <div className="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 shadow-sm dark:shadow-none rounded-2xl overflow-hidden">
+        {allOrders.length === 0 ? (
+          <div className="p-16 text-center">
+            <PackageOpen className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-500 dark:text-slate-400">No orders match your search.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-transparent">
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Order Info</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Customer</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Unit Conversion</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Price</th>
+                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">Status / Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                {allOrders.map(({ order, product, buyer, item }) => {
+                  const statusStyle = formatStatus(order.status);
+                  const requestedQty = Number(item.orderedQuantity);
+                  const requestedUnit = item.orderedUnit;
+                  const baseQty = Number(item.baseQuantity);
+                  const baseUnit = getBaseUnit(product.dimension);
+                  
+                  return (
+                    <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-slate-900 dark:text-white">{product.name}</p>
+                        <p className="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">#{order.id.slice(0, 8)}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">{buyer.name}</p>
+                        <p className="text-xs text-slate-500">{buyer.email}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                          <span className="text-slate-700 dark:text-slate-300">{requestedQty} {requestedUnit}</span>
+                          <span className="text-slate-400 dark:text-slate-500 mx-2">→</span>
+                          <span className="text-indigo-600 dark:text-indigo-400">{baseQty} {baseUnit}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-slate-900 dark:text-white text-lg">₹{Number(order.totalPrice).toFixed(2)}</p>
+                        <p className="text-xs text-slate-500">(₹{Number(product.basePrice)}/{baseUnit})</p>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex flex-col items-end gap-2">
+                          <span className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider rounded-full border ${statusStyle.color}`}>
+                            {statusStyle.label}
+                          </span>
+                          <OrderStatusButtons orderId={order.id} currentStatus={order.status} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
