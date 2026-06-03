@@ -1,63 +1,75 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { PackageSearch, ArrowRight, ShieldCheck, Zap, BarChart3 } from 'lucide-react';
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-white">
+      {/* Navigation */}
+      <nav className="w-full flex items-center justify-between px-8 py-6 max-w-7xl mx-auto">
+        <div className="flex items-center gap-2">
+          <div className="p-2 bg-indigo-600 rounded-lg">
+            <PackageSearch className="w-6 h-6 text-white" />
+          </div>
+          <span className="text-xl font-bold text-slate-900 tracking-tight">Aura</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <Link 
+          href="/login" 
+          className="px-5 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-full transition-colors"
+        >
+          Sign In
+        </Link>
+      </nav>
+
+      {/* Hero Section */}
+      <main className="max-w-7xl mx-auto px-8 pt-20 pb-32">
+        <div className="text-center max-w-3xl mx-auto">
+          <h1 className="text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-tight mb-8">
+            Manage your inventory with <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-500">beautiful precision</span>.
+          </h1>
+          <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+            Aura is a modern, high-performance inventory and order management system designed for scale. Handle complex unit conversions seamlessly.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link 
+              href="/login" 
+              className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-4 text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-full shadow-lg shadow-indigo-500/30 transition-all hover:scale-105"
+            >
+              Get Started
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <a 
+              href="https://github.com" 
+              target="_blank" 
+              className="flex items-center justify-center w-full sm:w-auto px-8 py-4 text-base font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"
+            >
+              View Documentation
+            </a>
+          </div>
+        </div>
+
+        {/* Feature Grid */}
+        <div className="grid md:grid-cols-3 gap-8 mt-32">
+          <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:shadow-xl transition-shadow">
+            <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center mb-6">
+              <Zap className="w-6 h-6 text-indigo-600" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900 mb-3">Lightning Fast</h3>
+            <p className="text-slate-600 leading-relaxed">Built on Next.js App Router and Edge technologies for incredible performance.</p>
+          </div>
+          <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:shadow-xl transition-shadow">
+            <div className="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center mb-6">
+              <ShieldCheck className="w-6 h-6 text-emerald-600" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900 mb-3">Secure by Design</h3>
+            <p className="text-slate-600 leading-relaxed">Role-based access control and robust authentication built right in.</p>
+          </div>
+          <div className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:shadow-xl transition-shadow">
+            <div className="w-12 h-12 bg-orange-100 rounded-2xl flex items-center justify-center mb-6">
+              <BarChart3 className="w-6 h-6 text-orange-600" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900 mb-3">Smart Conversions</h3>
+            <p className="text-slate-600 leading-relaxed">Automatically handles complex dimension conversions (g to kg, ml to L) flawlessly.</p>
+          </div>
         </div>
       </main>
     </div>
